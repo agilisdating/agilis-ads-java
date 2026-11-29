@@ -1,9 +1,21 @@
-# Agilis Advertising API: Java library
+# Agilis Advertising API for Java
 
-The official Java library for the [Agilis Advertising REST API](https://www.agilis.dating/api-doc). Create and manage Offers and Events, read their results, and receive webhooks.
+The official Java library for the Agilis Advertising API, by Agilis Dating Ltd. It lets approved businesses and agencies create and manage local Offers and Events, estimate prices, read aggregated results and receive webhooks. It gives no access to member profiles, messages or any information that identifies a member.
 
-- Java 17 or later. HTTP goes through `java.net.http.HttpClient`; the only dependency is Jackson.
-- API reference: [api-doc](https://www.agilis.dating/api-doc) · [OpenAPI](https://www.agilis.dating/openapi.json) · [AsyncAPI (webhooks)](https://www.agilis.dating/asyncapi.json) · [agilis-ads-api](https://github.com/agilisdating/agilis-ads-api)
+- Source: https://github.com/agilisdating/agilis-ads-java
+- Developer hub: https://www.agilis.dating/business/developers
+- SDKs: https://www.agilis.dating/business/developers/sdks
+- MCP server for AI assistants: https://www.agilis.dating/business/developers/mcp
+- API reference: https://www.agilis.dating/api-doc (OpenAPI: https://www.agilis.dating/openapi.json, AsyncAPI for webhooks: https://www.agilis.dating/asyncapi.json)
+- Change log: [CHANGELOG.md](CHANGELOG.md), and the API change log at https://www.agilis.dating/api-doc/changelog
+- Licence: [MIT](LICENSE)
+- Support: help@agilis.dating
+- Status: https://status.agilis.dating
+
+## Requirements
+
+- Java 17 or later (tested on 17, 21 and 25).
+- HTTP goes through `java.net.http.HttpClient`; the only dependency is Jackson.
 
 ## Install
 
@@ -13,17 +25,17 @@ Maven:
 <dependency>
   <groupId>dating.agilis</groupId>
   <artifactId>agilis-ads</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("dating.agilis:agilis-ads:0.1.0")
+implementation("dating.agilis:agilis-ads:0.2.0")
 ```
 
-## Quick start in Test mode
+## Quick start (Test mode)
 
 Create a Test key in the Ad Portal under **Manage API Keys**, in Test mode. A `pk_test_` key works in Test mode: members never see what you create and nothing is charged.
 
@@ -59,7 +71,62 @@ PriceEstimate estimate = client.offers().estimatePrice(
 System.out.println(estimate.getEstimatedCost() + " " + estimate.getCurrency());
 ```
 
-More in [`examples/`](examples): a Test-mode script and a webhook receiver.
+The same calls run in this repository's CI with a Test key. More in [`examples/`](examples): a Test-mode script and a webhook receiver.
+
+## Live mode
+
+With a Live key (`pk_live_`) changes are real: members see your Offers and Events, and creating an Offer or publishing an Event is paid from the balance of the person who owns the API key. The Organisation balance in the Ad Portal is everyone's balances added together, not a shared wallet. Card payment is available for Offers only, through a payment link sent by email.
+
+`client.mode()` tells you which mode the key is in, so a script can refuse to run against Live:
+
+```java
+if (client.mode() == Mode.LIVE) {
+  throw new IllegalStateException("This script only runs in Test mode");
+}
+```
+
+## Errors
+
+Every error is an `AgilisException` (unchecked), carrying `getStatusCode()`, `getReturnCode()`, `getMessage()`, the parsed `getBody()` and `getHeaders()`.
+
+| Type | When |
+|---|---|
+| `AuthenticationException` | 401 |
+| `PermissionException` | 403 |
+| `NotFoundException` | 404 |
+| `ConflictException` | 409 |
+| `InvalidRequestException` | 400, 422, and HTTP 200 with a `return_code` starting with `E` |
+| `RateLimitException` | 429; `getRetryAfter()` |
+| `ApiException` | 5xx and anything else |
+| `ConnectionException` | no response (status 0) |
+| `SignatureVerificationException` | `Webhooks.constructEvent`; `getReason()` |
+
+Some refusals arrive as HTTP 200 with an `E` code, for example `E3` when the balance is too low for an Offer. These raise `InvalidRequestException` with status 200. `S1` and `S2` are both success.
+
+```java
+try {
+  client.offers().create(params);
+} catch (InvalidRequestException e) {
+  System.out.println(e.getReturnCode() + ": " + e.getMessage());
+} catch (RateLimitException e) {
+  e.getRetryAfter().ifPresent(wait -> System.out.println("Wait " + wait.toSeconds() + " s"));
+} catch (AgilisException e) {
+  System.out.println("HTTP " + e.getStatusCode() + ": " + e.getMessage());
+}
+```
+
+## Other SDKs and the MCP server
+
+The same API in other languages:
+
+- Node.js and TypeScript: [agilis-ads-node](https://github.com/agilisdating/agilis-ads-node) (npm `@agilisdating/ads`)
+- Python: [agilis-ads-python](https://github.com/agilisdating/agilis-ads-python) (PyPI `agilis-ads`)
+- PHP: [agilis-ads-php](https://github.com/agilisdating/agilis-ads-php) (Packagist `agilisdating/agilis-ads`)
+- .NET: [agilis-ads-dotnet](https://github.com/agilisdating/agilis-ads-dotnet) (NuGet `Agilis.Ads`)
+- Go: [agilis-ads-go](https://github.com/agilisdating/agilis-ads-go) (`github.com/agilisdating/agilis-ads-go`)
+- Ruby: [agilis-ads-ruby](https://github.com/agilisdating/agilis-ads-ruby) (RubyGems `agilis-ads`)
+
+To use Agilis from an AI assistant such as Claude or ChatGPT, connect the MCP server: https://www.agilis.dating/business/developers/mcp
 
 ## The client
 
@@ -78,11 +145,11 @@ AgilisClient client = AgilisClient.builder()
 | `apiKey` | `AGILIS_API_KEY` from the environment | `pk_test_` or `pk_live_` |
 | `baseUrl` | `https://ads.agilis.dating` | |
 | `timeout` | 60 seconds | for each request |
-| `maxRetries` | 2 | see [Retries](#idempotency-and-retries) |
+| `maxRetries` | 2 | see [Retries](#idempotency-dry-runs-and-retries) |
 | `httpClient` | a new `HttpClient` | your own `java.net.http.HttpClient` |
 | `transport` | none | replaces the HTTP layer entirely, for example in tests |
 
-**Mode.** The key decides it: `client.mode()` is `Mode.TEST` for a `pk_test_` key and `Mode.LIVE` for a `pk_live_` key. Operations that take `environment` fill it in from the key when you leave it out. With a Live key changes are real: members see them, and creating an Offer or publishing an Event is paid for.
+**Mode.** The key decides it: `client.mode()` is `Mode.TEST` for a `pk_test_` key and `Mode.LIVE` for a `pk_live_` key. Operations that take `environment` fill it in from the key when you leave it out. See [Live mode](#live-mode).
 
 The key is sent in the `x-api-key` header only. It is never logged, never part of a URL, and never included in an error message. A client is safe to share between threads.
 
@@ -97,6 +164,7 @@ Each method takes path parameters as arguments and everything else as one parame
 | `client.offers()` | `estimatePrice(EstimateOfferPriceParams)` | `POST /offers/price-estimate` |
 | | `create(CreateOfferParams)` | `POST /offers` (multipart) |
 | | `list()`, `list(ListOffersParams)` | `GET /offers` |
+| | `get(offerId)` | `GET /offers/{offer_id}` |
 | | `listAutoPaging()`, `listAutoPaging(ListOffersParams)` | every page of `GET /offers` |
 | | `pause(offerId)` | `POST /offers/{offer_id}/pause` |
 | | `resume(offerId)` | `POST /offers/{offer_id}/resume` |
@@ -153,6 +221,30 @@ System.out.println(created.getOfferId() + " " + created.getStatus());
 
 An image's content type is detected from its file name. For Events, `crop(x, y, w)` sends `crop[x]`, `crop[y]` and `crop[w]`.
 
+### Reading an Offer and its results
+
+```java
+Offer offer = client.offers().get(45);
+System.out.println(offer.getTitle() + " " + offer.getOfferStatus());
+
+OfferAnalytics analytics = client.offers().analytics(45, "7d");
+System.out.println(analytics.getMetrics().getViews() + " views, " + analytics.getMetrics().getClicks() + " clicks");
+
+// One entry per day of the period, in analytics.getTimeZone(), oldest first.
+for (OfferAnalyticsDay day : analytics.getByDay()) {
+  System.out.println(day.getDate() + ": " + day.getViews() + " views, " + day.getClicks() + " clicks");
+}
+
+// Views by age group and gender. To protect members, a group with fewer than
+// getMinGroupSize() views is hidden: its count is null and getHidden() is true.
+for (AudienceGroup group : analytics.getDemographics().getViews().getGroups()) {
+  String count = group.getHidden() ? "hidden" : String.valueOf(group.getCount());
+  System.out.println(group.getAgeGroup() + " " + group.getGender() + ": " + count);
+}
+```
+
+`get` returns an Offer of your API key's mode only. An Offer of another account or of the other mode, or a deleted one, raises `NotFoundException`. Agilis does not know whether a click led to a sale, a booking or a visit.
+
 ### Responses
 
 Responses are typed (`Offer`, `Event`, `PriceEstimate` and so on). Fields this version does not know are kept: read them with `get("field_name")` or `getExtraFields()`, so a new API field never breaks your code. The HTTP status and headers stay reachable:
@@ -183,7 +275,7 @@ long upcoming = client.events()
     .count();
 ```
 
-## Idempotency and retries
+## Idempotency, dry runs and retries
 
 `offers().create` and `events().publish` always send an `Idempotency-Key`: yours, set with `idempotencyKey(...)`, or a random UUID generated once per call and reused on every retry of that call. Retrying with the same key never creates or charges twice.
 
@@ -198,36 +290,6 @@ Requests are retried up to `maxRetries` times (2 by default):
 - **Retried:** connection errors and timeouts; HTTP 429; and HTTP 500, 502, 503 and 504 for `GET` and `DELETE` requests and for `POST` requests that carry an `Idempotency-Key`.
 - **Not retried:** other `POST` and `PATCH` requests on a 5xx, because the change may already have happened.
 - **The wait:** the `Retry-After` header when present. Otherwise 0.5 seconds × 2^attempt with ±25% jitter, at most 8 seconds.
-
-## Errors
-
-Every error is an `AgilisException` (unchecked), carrying `getStatusCode()`, `getReturnCode()`, `getMessage()`, the parsed `getBody()` and `getHeaders()`.
-
-| Type | When |
-|---|---|
-| `AuthenticationException` | 401 |
-| `PermissionException` | 403 |
-| `NotFoundException` | 404 |
-| `ConflictException` | 409 |
-| `InvalidRequestException` | 400, 422, and HTTP 200 with a `return_code` starting with `E` |
-| `RateLimitException` | 429; `getRetryAfter()` |
-| `ApiException` | 5xx and anything else |
-| `ConnectionException` | no response (status 0) |
-| `SignatureVerificationException` | `Webhooks.constructEvent`; `getReason()` |
-
-Some refusals arrive as HTTP 200 with an `E` code, for example `E3` when the balance is too low for an Offer. These raise `InvalidRequestException` with status 200. `S1` and `S2` are both success.
-
-```java
-try {
-  client.offers().create(params);
-} catch (InvalidRequestException e) {
-  System.out.println(e.getReturnCode() + ": " + e.getMessage());
-} catch (RateLimitException e) {
-  e.getRetryAfter().ifPresent(wait -> System.out.println("Wait " + wait.toSeconds() + " s"));
-} catch (AgilisException e) {
-  System.out.println("HTTP " + e.getStatusCode() + ": " + e.getMessage());
-}
-```
 
 ## Webhooks
 

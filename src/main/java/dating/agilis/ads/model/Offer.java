@@ -3,8 +3,11 @@ package dating.agilis.ads.model;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
-/** An Offer, as listed by {@code GET /offers}. */
-public class Offer extends ApiObject {
+/**
+ * An Offer: an item of {@code GET /offers}, and the response of {@code GET /offers/{offer_id}},
+ * which has the same fields.
+ */
+public class Offer extends ApiResponse {
 
   @JsonProperty("offer_id")
   private Long offerId;

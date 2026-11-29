@@ -9,17 +9,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import dating.agilis.ads.MultipartParser.Part;
+import dating.agilis.ads.exception.NotFoundException;
 import dating.agilis.ads.http.TransportRequest;
 import dating.agilis.ads.internal.Json;
 import dating.agilis.ads.model.ApiMessage;
+import dating.agilis.ads.model.AudienceSplit;
 import dating.agilis.ads.model.CategoryList;
 import dating.agilis.ads.model.EventConfig;
 import dating.agilis.ads.model.EventDetail;
 import dating.agilis.ads.model.EventPublished;
+import dating.agilis.ads.model.Offer;
+import dating.agilis.ads.model.OfferAnalytics;
 import dating.agilis.ads.model.OfferCreated;
 import dating.agilis.ads.model.PriceEstimate;
 import dating.agilis.ads.model.WebhookEndpoint;
@@ -224,6 +229,63 @@ class OperationsTest {
     assertEquals(7L, page.getData().get(0).getOfferId());
     assertEquals("Music", page.getData().get(0).getInterests().get(0).getInterestName());
     assertFalse(page.hasMore());
+  }
+
+  @Test
+  void getOffer() {
+    http.ok(
+        "{\"offer_id\":45,\"title\":\"20% off summer sale\",\"button_preset\":\"claim_offer\","
+            + "\"button_text\":null,\"gender\":[\"Male\",\"Female\"],"
+            + "\"interests\":[{\"interest_id\":3,\"interest_name\":\"Cooking\"}],"
+            + "\"offer_status\":\"Active\",\"status\":\"enabled\"}");
+    Offer offer = client.offers().get(45);
+    assertRequest("GET", "/offers/45");
+    assertNoBody();
+    assertEquals(45L, offer.getOfferId());
+    assertEquals("Active", offer.getOfferStatus());
+    assertNull(offer.getButtonText());
+    assertEquals("Cooking", offer.getInterests().get(0).getInterestName());
+    assertEquals(200, offer.getLastResponse().getStatusCode());
+  }
+
+  @Test
+  void getOfferNotFound() {
+    http.respond(404, "{\"return_code\":\"E1\",\"message\":\"Offer not found\"}");
+    NotFoundException e = assertThrows(NotFoundException.class, () -> client.offers().get(46));
+    assertEquals("E1", e.getReturnCode());
+    assertRequest("GET", "/offers/46");
+  }
+
+  @Test
+  void offerAnalyticsByDayAndDemographics() {
+    http.ok(
+        "{\"offer_id\":42,\"interval\":\"7d\",\"status\":\"Active\","
+            + "\"metrics\":{\"views\":30,\"clicks\":4},\"time_zone\":\"Europe/London\","
+            + "\"by_day\":[{\"date\":\"2027-07-10\",\"views\":10,\"clicks\":1},"
+            + "{\"date\":\"2027-07-11\",\"views\":20,\"clicks\":3}],"
+            + "\"demographics\":{\"min_group_size\":5,"
+            + "\"views\":{\"total\":12,\"has_hidden_groups\":true,"
+            + "\"by_gender\":[{\"gender\":\"Female\",\"count\":12}],"
+            + "\"groups\":[{\"age_group\":\"18-24\",\"gender\":\"Female\",\"count\":12,\"hidden\":false},"
+            + "{\"age_group\":\"18-24\",\"gender\":\"Male\",\"count\":null,\"hidden\":true}]},"
+            + "\"clicks\":{\"total\":0,\"has_hidden_groups\":true,\"by_gender\":[],"
+            + "\"groups\":[{\"age_group\":\"18-24\",\"gender\":\"Female\",\"count\":null,\"hidden\":true}]}}}");
+    OfferAnalytics analytics = client.offers().analytics(42, "7d");
+    assertRequest("GET", "/offers/42/analytics?interval=7d");
+    assertEquals("Europe/London", analytics.getTimeZone());
+    assertEquals(2, analytics.getByDay().size());
+    assertEquals("2027-07-11", analytics.getByDay().get(1).getDate());
+    assertEquals(3L, analytics.getByDay().get(1).getClicks());
+    assertEquals(5, analytics.getDemographics().getMinGroupSize());
+    AudienceSplit views = analytics.getDemographics().getViews();
+    assertEquals(12L, views.getTotal());
+    assertTrue(views.getHasHiddenGroups());
+    assertEquals("Female", views.getByGender().get(0).getGender());
+    assertEquals(12L, views.getGroups().get(0).getCount());
+    assertFalse(views.getGroups().get(0).getHidden());
+    assertNull(views.getGroups().get(1).getCount());
+    assertTrue(views.getGroups().get(1).getHidden());
+    assertNull(analytics.getDemographics().getClicks().getGroups().get(0).getCount());
   }
 
   @Test

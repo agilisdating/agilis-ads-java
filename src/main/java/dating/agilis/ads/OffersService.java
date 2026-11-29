@@ -102,6 +102,18 @@ public final class OffersService {
   }
 
   /**
+   * Returns one of your Offers ({@code GET /offers/{offer_id}}), in the key's mode, with the same
+   * fields as an item of {@link #list()}. An Offer of another account or of the other mode, or a
+   * deleted one, raises {@link dating.agilis.ads.exception.NotFoundException}.
+   *
+   * @param offerId the Offer id
+   * @return the Offer
+   */
+  public Offer get(long offerId) {
+    return client.requester().execute(ApiRequest.of("GET", "/offers/" + offerId), Offer.class);
+  }
+
+  /**
    * Pauses an Offer ({@code POST /offers/{offer_id}/pause}).
    *
    * @param offerId the Offer id
@@ -126,7 +138,8 @@ public final class OffersService {
   }
 
   /**
-   * Returns an Offer's views and clicks ({@code GET /offers/{offer_id}/analytics}).
+   * Returns an Offer's views and clicks ({@code GET /offers/{offer_id}/analytics}): the totals, the
+   * same figures for each day, and the split by age group and gender.
    *
    * @param offerId the Offer id
    * @param params the interval

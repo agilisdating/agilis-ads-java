@@ -56,10 +56,10 @@ public final class WebhookEventTypes {
   /** An Event ended. */
   public static final String EVENT_ENDED = "event.ended";
 
-  /** The balance was topped up. */
+  /** The Organisation balance (the total of everyone's balances) was topped up. */
   public static final String BALANCE_TOPPED_UP = "balance.topped_up";
 
-  /** The balance is low. */
+  /** The Organisation balance (the total of everyone's balances) is low. */
   public static final String BALANCE_LOW = "balance.low";
 
   /** An invoice was issued. */

@@ -1,6 +1,7 @@
 package dating.agilis.ads.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
 
 /** The response of {@code GET /offers/{offer_id}/analytics}. */
 public class OfferAnalytics extends ApiResponse {
@@ -22,6 +23,15 @@ public class OfferAnalytics extends ApiResponse {
 
   @JsonProperty("metrics")
   private OfferMetrics metrics;
+
+  @JsonProperty("time_zone")
+  private String timeZone;
+
+  @JsonProperty("by_day")
+  private List<OfferAnalyticsDay> byDay;
+
+  @JsonProperty("demographics")
+  private OfferDemographics demographics;
 
   /** Creates an empty object; the client fills it from JSON. */
   public OfferAnalytics() {}
@@ -78,5 +88,35 @@ public class OfferAnalytics extends ApiResponse {
    */
   public OfferMetrics getMetrics() {
     return metrics;
+  }
+
+  /**
+   * The {@code time_zone} field: the time zone the days in {@code by_day} are in, for example
+   * {@code Europe/London}.
+   *
+   * @return the value, or {@code null} when absent
+   */
+  public String getTimeZone() {
+    return timeZone;
+  }
+
+  /**
+   * The {@code by_day} field: one entry per calendar day the period touches, oldest first. The
+   * entries add up to {@link #getMetrics()}.
+   *
+   * @return the value, or {@code null} when absent
+   */
+  public List<OfferAnalyticsDay> getByDay() {
+    return byDay;
+  }
+
+  /**
+   * The {@code demographics} field: views and clicks by age group and gender, with small groups
+   * hidden to protect members.
+   *
+   * @return the value, or {@code null} when absent
+   */
+  public OfferDemographics getDemographics() {
+    return demographics;
   }
 }

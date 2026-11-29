@@ -42,9 +42,9 @@ public final class EventsService {
   }
 
   /**
-   * Publishes an Event ({@code POST /events}), paid from the balance. An {@code Idempotency-Key} is
-   * always sent: the one in the parameters, or a random UUID reused on every retry of this call.
-   * {@code payment_method} defaults to {@code B}.
+   * Publishes an Event ({@code POST /events}), paid from the API key owner's balance. An {@code
+   * Idempotency-Key} is always sent: the one in the parameters, or a random UUID reused on every
+   * retry of this call. {@code payment_method} defaults to {@code B}.
    *
    * @param params the Event
    * @return the new Event's id, charge and category, or what would happen for a dry run

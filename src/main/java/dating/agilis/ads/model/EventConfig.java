@@ -89,7 +89,8 @@ public class EventConfig extends ApiResponse {
   }
 
   /**
-   * The {@code balance} field: your balance in this mode.
+   * The {@code balance} field: your own balance in this mode (the API key owner's), which pays for
+   * what you publish.
    *
    * @return the value, or {@code null} when absent
    */
@@ -98,7 +99,8 @@ public class EventConfig extends ApiResponse {
   }
 
   /**
-   * The {@code organisation_balance} field: the organisation's balance in this mode.
+   * The {@code organisation_balance} field: the total of everyone's balances in the organisation,
+   * in this mode. It is not a shared wallet.
    *
    * @return the value, or {@code null} when absent
    */
