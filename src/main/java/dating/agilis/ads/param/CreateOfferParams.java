@@ -281,7 +281,8 @@ public final class CreateOfferParams extends Params {
     }
 
     /**
-     * Sets {@code payment_method}: {@code E} for a Stripe payment link, {@code B} for the balance.
+     * Sets {@code payment_method}: {@code E} for a Stripe payment link, {@code B} for the API key
+     * owner's balance.
      *
      * @param paymentMethod the value
      * @return this builder

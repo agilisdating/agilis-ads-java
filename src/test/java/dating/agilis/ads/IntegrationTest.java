@@ -2,12 +2,18 @@ package dating.agilis.ads;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import dating.agilis.ads.exception.NotFoundException;
+import dating.agilis.ads.model.Category;
 import dating.agilis.ads.model.CategoryList;
 import dating.agilis.ads.model.EventPublished;
+import dating.agilis.ads.model.Offer;
+import dating.agilis.ads.model.OfferAnalytics;
 import dating.agilis.ads.model.OfferCreated;
+import dating.agilis.ads.model.PriceEstimate;
 import dating.agilis.ads.param.CreateOfferParams;
 import dating.agilis.ads.param.EstimateOfferPriceParams;
 import dating.agilis.ads.param.FileUpload;
@@ -23,6 +29,7 @@ import java.io.InputStream;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
@@ -81,6 +88,48 @@ class IntegrationTest {
     assertNotNull(client.webhookEndpoints().list().getData());
     assertNotNull(
         client.webhookEvents().list(ListWebhookEventsParams.builder().limit(5).build()).getData());
+  }
+
+  /** The README's quick start, exactly as shown there. */
+  @Test
+  void readmeQuickStart() {
+    for (Category category : client.categories().list().getCategories()) {
+      assertNotNull(category.getCategoryId());
+    }
+    Instant start = Instant.now().plus(Duration.ofHours(1));
+    PriceEstimate estimate =
+        client
+            .offers()
+            .estimatePrice(
+                EstimateOfferPriceParams.builder()
+                    .startDatetime(start)
+                    .endDatetime(start.plus(Duration.ofDays(2)))
+                    .location(51.5074, -0.1278)
+                    .radius(10)
+                    .build());
+    assertNotNull(estimate.getCurrency());
+  }
+
+  /** Reads the key's first Offer by id, and its analytics. Skipped when the key has no Offers. */
+  @Test
+  void getOfferAndAnalytics() {
+    List<Offer> offers =
+        client.offers().list(ListOffersParams.builder().limit(1).build()).getData();
+    assumeTrue(offers != null && !offers.isEmpty(), "The Test key has no Offers to read");
+    long offerId = offers.get(0).getOfferId();
+    Offer offer = client.offers().get(offerId);
+    assertEquals(offerId, offer.getOfferId());
+    assertNotNull(offer.getOfferStatus());
+    OfferAnalytics analytics = client.offers().analytics(offerId, "7d");
+    assertNotNull(analytics.getTimeZone());
+    assertNotNull(analytics.getByDay());
+    assertNotNull(analytics.getDemographics());
+    assertEquals(18, analytics.getDemographics().getViews().getGroups().size());
+  }
+
+  @Test
+  void getOfferNotFound() {
+    assertThrows(NotFoundException.class, () -> client.offers().get(999_999_999L));
   }
 
   @Test

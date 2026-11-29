@@ -6,11 +6,11 @@
 
   <groupId>dating.agilis</groupId>
   <artifactId>agilis-ads</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <packaging>jar</packaging>
 
   <name>Agilis Advertising API Java library</name>
-  <description>The official Java library for the Agilis Advertising REST API.</description>
+  <description>The official Java library for the Agilis Advertising API, by Agilis Dating Ltd: create and manage local Offers and Events, estimate prices, read aggregated results and verify webhooks.</description>
   <url>https://github.com/agilisdating/agilis-ads-java</url>
 
   <licenses>
