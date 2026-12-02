@@ -63,6 +63,7 @@ public final class AgilisClient {
   private final ListService<EventCategoryList> eventCategories;
   private final ListService<EventCurrencyList> eventCurrencies;
   private final EventConfigService eventConfig;
+  private final BalanceService balance;
   private final EventsService events;
   private final WebhookEndpointsService webhookEndpoints;
   private final WebhookEventsService webhookEvents;
@@ -105,6 +106,7 @@ public final class AgilisClient {
     this.eventCategories = new ListService<>(this, "/event-categories", EventCategoryList.class);
     this.eventCurrencies = new ListService<>(this, "/event-currencies", EventCurrencyList.class);
     this.eventConfig = new EventConfigService(this);
+    this.balance = new BalanceService(this);
     this.events = new EventsService(this);
     this.webhookEndpoints = new WebhookEndpointsService(this);
     this.webhookEvents = new WebhookEventsService(this);
@@ -208,6 +210,15 @@ public final class AgilisClient {
    */
   public EventConfigService eventConfig() {
     return eventConfig;
+  }
+
+  /**
+   * Your balance: {@code POST /balance/test-funds}.
+   *
+   * @return the balance resource
+   */
+  public BalanceService balance() {
+    return balance;
   }
 
   /**

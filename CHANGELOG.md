@@ -2,6 +2,12 @@
 
 All notable changes to this library are listed here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+
+- Add test funds to your Test balance (`POST /balance/test-funds`): `client.balance().addTestFunds()`.
+
 ## 0.2.0 (29 November 2026)
 
 ### Added

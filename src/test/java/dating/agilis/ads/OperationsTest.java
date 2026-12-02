@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import dating.agilis.ads.MultipartParser.Part;
 import dating.agilis.ads.exception.NotFoundException;
+import dating.agilis.ads.exception.PermissionException;
 import dating.agilis.ads.http.TransportRequest;
 import dating.agilis.ads.internal.Json;
 import dating.agilis.ads.model.ApiMessage;
@@ -27,6 +28,7 @@ import dating.agilis.ads.model.Offer;
 import dating.agilis.ads.model.OfferAnalytics;
 import dating.agilis.ads.model.OfferCreated;
 import dating.agilis.ads.model.PriceEstimate;
+import dating.agilis.ads.model.TestFundsResult;
 import dating.agilis.ads.model.WebhookEndpoint;
 import dating.agilis.ads.param.AnalyticsParams;
 import dating.agilis.ads.param.CreateOfferParams;
@@ -333,6 +335,48 @@ class OperationsTest {
     assertEquals(1280, config.getImage().getMinWidth());
     assertEquals(new BigDecimal("25.5"), config.getBalance());
     assertTrue(config.getLivePublishingOpen());
+  }
+
+  @Test
+  void addTestFunds() {
+    http.ok(
+        "{\"return_code\":\"S1\",\"amount_added\":100,\"currency\":\"GBP\","
+            + "\"balance\":2391.22,\"organisation_balance\":2391.22,"
+            + "\"message\":\"Test funds added. Nothing was charged.\"}");
+    TestFundsResult result = client.balance().addTestFunds();
+    assertRequest("POST", "/balance/test-funds");
+    assertNoBody();
+    assertNull(http.last().header("Idempotency-Key"));
+    assertEquals(FakeTransport.TEST_KEY, http.last().header("x-api-key"));
+    assertEquals("S1", result.getReturnCode());
+    assertEquals(new BigDecimal("100"), result.getAmountAdded());
+    assertEquals("GBP", result.getCurrency());
+    assertEquals(new BigDecimal("2391.22"), result.getBalance());
+    assertEquals(new BigDecimal("2391.22"), result.getOrganisationBalance());
+    assertEquals("Test funds added. Nothing was charged.", result.getMessage());
+    assertEquals(200, result.getLastResponse().getStatusCode());
+  }
+
+  @Test
+  void addTestFundsWithLiveKeyRaisesPermissionException() {
+    FakeTransport live = new FakeTransport();
+    live.respond(
+        403,
+        "{\"return_code\":\"E1\",\"message\":\"Test funds can only be added with a Test key."
+            + " Live balances are topped up in the Ad Portal.\"}");
+    PermissionException e =
+        assertThrows(
+            PermissionException.class,
+            () -> live.client(FakeTransport.LIVE_KEY).balance().addTestFunds());
+    assertEquals(403, e.getStatusCode());
+    assertEquals("E1", e.getReturnCode());
+    assertEquals(
+        "Test funds can only be added with a Test key. Live balances are topped up in the Ad"
+            + " Portal.",
+        e.getMessage());
+    assertEquals(1, live.requests.size());
+    assertEquals("POST", live.last().method());
+    assertEquals("/balance/test-funds", live.last().uri().getRawPath());
   }
 
   @Test
