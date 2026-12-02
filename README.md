@@ -173,6 +173,7 @@ Each method takes path parameters as arguments and everything else as one parame
 | `client.eventCategories()` | `list()` | `GET /event-categories` |
 | `client.eventCurrencies()` | `list()` | `GET /event-currencies` |
 | `client.eventConfig()` | `get()` | `GET /event-config` |
+| `client.balance()` | `addTestFunds()` | `POST /balance/test-funds` (Test keys only) |
 | `client.events()` | `preview(PreviewEventParams)` | `POST /events/preview` (multipart) |
 | | `publish(PublishEventParams)` | `POST /events` (multipart) |
 | | `list()`, `list(ListEventsParams)` | `GET /events` |
@@ -195,6 +196,8 @@ Each method takes path parameters as arguments and everything else as one parame
 | | `get(webhookEventId)` | `GET /webhook-events/{webhook_event_id}` |
 | | `resend(webhookEventId)`, `resend(webhookEventId, ResendWebhookEventParams)` | `POST /webhook-events/{webhook_event_id}/resend` |
 | `Webhooks` | `constructEvent(rawBody, signatureHeader, secret[, toleranceSeconds])` | verifies a received webhook; no request |
+
+**Test mode:** `client.balance().addTestFunds()` adds free test funds to your Test balance, with a Test key only; nothing is charged, and a Live key gets a 403 `E1` error (`PermissionException`).
 
 ### Creating an Offer
 
