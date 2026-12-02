@@ -25,14 +25,14 @@ Maven:
 <dependency>
   <groupId>dating.agilis</groupId>
   <artifactId>agilis-ads</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("dating.agilis:agilis-ads:0.2.0")
+implementation("dating.agilis:agilis-ads:0.3.0")
 ```
 
 ## Quick start (Test mode)
